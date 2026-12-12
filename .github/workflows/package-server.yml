@@ -1,0 +1,50 @@
+name: Validate and package JAMB server
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - index.js
+      - package.json
+      - .github/workflows/package-server.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out working copy
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Check JavaScript syntax
+        run: node --check index.js
+
+      - name: Build ZIP
+        run: |
+          mkdir -p dist
+          cp index.js package.json dist/
+          cat > dist/README.txt <<'EOF'
+          JAMB Questions Server - AI Integration Working Copy
+          This package is a separate working copy and is not deployed.
+          Review queue payloads are returned by the API; Firebase submission
+          still needs to be connected by the exam frontend/server integration.
+          EOF
+          cd dist
+          zip -r ../jamb-questions-server-ai-integration.zip .
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jamb-questions-server-ai-integration
+          path: jamb-questions-server-ai-integration.zip
+          retention-days: 14
